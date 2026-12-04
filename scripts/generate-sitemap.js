@@ -63,20 +63,56 @@ import { globby } from "globby";
   // Fetch and add blog post URLs from API
   try {
     const apiBaseUrl = "https://api.thepatentdrawings.com/api/v1";
-    const response = await fetch(`${apiBaseUrl}/article/get-all`);
-    
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.data && Array.isArray(data.data)) {
-        data.data.forEach((article) => {
-          if (article.articleSlug) {
-            uniqueUrls.add(`${baseUrl}/blog/${article.articleSlug}`);
-          }
-        });
-        console.log(`📝 Added ${data.data.length} blog post(s) to sitemap`);
+    const limit = 10;
+    const maxPages = 100;
+    let page = 1;
+    let totalAdded = 0;
+
+    while (page <= maxPages) {
+      const response = await fetch(`${apiBaseUrl}/article/get-all?page=${page}&limit=${limit}`);
+      if (!response.ok) {
+        console.warn(`⚠️  Failed to fetch blog posts (page ${page}): ${response.status} ${response.statusText}`);
+        break;
       }
-    } else {
-      console.warn(`⚠️  Failed to fetch blog posts: ${response.status} ${response.statusText}`);
+
+      const payload = await response.json();
+      const articles = Array.isArray(payload?.data)
+        ? payload.data
+        : Array.isArray(payload?.data?.articles)
+        ? payload.data.articles
+        : Array.isArray(payload?.data?.items)
+        ? payload.data.items
+        : Array.isArray(payload?.articles)
+        ? payload.articles
+        : [];
+
+      if (articles.length === 0) {
+        break;
+      }
+
+      articles.forEach((article) => {
+        if (article.articleSlug) {
+          uniqueUrls.add(`${baseUrl}/blog/${article.articleSlug}`);
+          totalAdded += 1;
+        }
+      });
+
+      const totalPages =
+        payload?.pagination?.totalPages ??
+        payload?.meta?.totalPages ??
+        payload?.totalPages ??
+        payload?.data?.totalPages ??
+        payload?.data?.pagination?.totalPages;
+
+      if (typeof totalPages === "number" ? page >= totalPages : articles.length < limit) {
+        break;
+      }
+
+      page += 1;
+    }
+
+    if (totalAdded > 0) {
+      console.log(`📝 Added ${totalAdded} blog post(s) to sitemap`);
     }
   } catch (error) {
     console.warn(`⚠️  Error fetching blog posts: ${error.message}`);

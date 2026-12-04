@@ -1,6 +1,10 @@
 'use client'
 import React, { useEffect, useState } from "react";
-import { GetAllArticle } from "../../../../../services/article/get-article.service";
+import {
+  ArticleItem,
+  GetAllArticle,
+  parseArticlesResponse,
+} from "../../../../../services/article/get-article.service";
 import Link from "next/link";
 
 interface IndexProps {
@@ -8,17 +12,26 @@ interface IndexProps {
 }
 
 const Interested: React.FC<IndexProps> = (props) => {
-  const [articles, setAticles] = useState<{articleSlug: string, articleHeading: string, articleDate: string}[]>([]);
+  const [articles, setArticles] = useState<ArticleItem[]>([]);
 
   useEffect(() => {
+    let isCancelled = false;
     (async () => {
       try {
-        const response = await GetAllArticle();
-        setAticles(response?.data);
+        const response = await GetAllArticle(1, 10);
+        if (isCancelled) return;
+        const parsed = parseArticlesResponse(response, 1, 10);
+        setArticles(parsed.articles);
       } catch (error) {
-        throw new Error("Error when fetch Articles");
+        if (!isCancelled) {
+          console.error("Error when fetch Articles:", error);
+        }
       }
     })();
+
+    return () => {
+      isCancelled = true;
+    };
   }, []);
   return (
     <main>
