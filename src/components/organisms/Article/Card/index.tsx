@@ -61,14 +61,14 @@ const Card: React.FC<CardProps> = ({ article }) => {
         </div>
       </div>
 
-      <div className="relative w-full aspect-video overflow-hidden bg-gray-100">
+      <div className="relative w-full aspect-video overflow-hidden bg-slate-50 border-b border-gray-100">
         {article?.filePath ? (
           <Image
             src={article.filePath}
             alt={title || "Article thumbnail"}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-contain"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
