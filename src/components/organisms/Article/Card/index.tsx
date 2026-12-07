@@ -3,62 +3,96 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import { FiUser } from "react-icons/fi";
+import { ArticleItem } from "../../../../services/article/get-article.service";
 
-interface IndexProps {
-  // define props here
-  article: {
-    articleSlug: string;
-    articleHeading: string;
-    heading: string;
-    articleId: number;
-    articleDate: string;
-    filePath: string;
-    html:  string;
-  };
+interface CardProps {
+  article: ArticleItem;
 }
 
-const Card: React.FC<IndexProps> = ({ article }) => {
+const stripHtmlToText = (html: string): string => {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const getArticleDescription = (article: ArticleItem): string => {
+  const raw = (
+    article?.description ||
+    article?.metaDescription ||
+    article?.shortDescription ||
+    article?.summary ||
+    article?.excerpt ||
+    (article?.html ? stripHtmlToText(article.html) : "")
+  ).trim();
+
+  if (!raw) return "";
+  return raw.length > 160 ? `${raw.slice(0, 157).trimEnd()}...` : raw;
+};
+
+const Card: React.FC<CardProps> = ({ article }) => {
+  const title = article?.articleHeading || article?.heading || "";
+  const description = getArticleDescription(article);
+
   return (
     <Link
       href={`/blog/${article?.articleSlug}`}
-      className="rounded border-[1px] border-[#083B95]  hover:shadow-[0_20px_50px_rgba(8,_112,_184,_0.7)] duration-100"
+      className="group flex flex-col h-full overflow-hidden rounded-xl border border-[#083B95]/25 bg-white shadow-sm hover:shadow-[0_12px_30px_rgba(8,_59,_149,_0.18)] hover:border-[#083B95] transition-all duration-200"
     >
-      <div className="p-2 flex items-center gap-4">
-        <span className="w-10 h-10 rounded-full border-[1px] border-[#083B95] flex items-center justify-center">
-          {" "}
-          <FiUser size={25} color="#083B95" />
+      <div className="px-4 py-3 flex items-center gap-3 border-b border-gray-100">
+        <span className="w-8 h-8 rounded-full border border-[#083B95]/40 bg-[#083B95]/5 flex items-center justify-center shrink-0">
+          <FiUser size={16} color="#083B95" />
         </span>
-        <div>
-          <h3 className="text-blue text-[16px]">By Patdraw</h3>
-          <h6 className="text-red text-[13px]">{article?.articleDate}</h6>
+        <div className="min-w-0">
+          <h3 className="text-blue text-[13px] font-medium leading-tight">
+            By Patdraw
+          </h3>
+          <h6 className="text-red text-[11px] font-medium mt-0.5">
+            {article?.articleDate}
+          </h6>
         </div>
       </div>
-      <section>
-        <div className="relative w-full aspect-video">
-          {" "}
-          {/* Or any aspect ratio */}
+
+      <div className="relative w-full aspect-video overflow-hidden bg-gray-100">
+        {article?.filePath ? (
           <Image
-            src={article?.filePath}
-            alt={article?.heading}
+            src={article.filePath}
+            alt={title || "Article thumbnail"}
             fill
-            className="object-fill"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
-        </div>
-        <div className="py-8 px-2">
-          <h2 className="text-xl text-blue font-semibold">
-            {article?.articleHeading}
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-xs text-gray-400">
+            No image
+          </div>
+        )}
+      </div>
+
+      <div className="p-4 flex flex-col flex-1 justify-between gap-3">
+        <div>
+          <h2 className="text-[16px] leading-snug text-blue font-semibold line-clamp-2 group-hover:underline">
+            {title}
           </h2>
-          <p
-            className="text-[14px] text-justify pt-2 w-full"
-            dangerouslySetInnerHTML={{
-              __html:
-                article.html ? article.html?.slice(0, 200).trimStart() +
-                // 🔥 removes leading spaces
-                "..." : "",
-            }}
-          ></p>
+          {description && (
+            <p className="text-[13px] leading-relaxed text-gray-600 mt-2 line-clamp-3">
+              {description}
+            </p>
+          )}
         </div>
-      </section>
+
+        <span className="text-xs font-semibold text-blue inline-flex items-center gap-1 pt-1">
+          Read more <span aria-hidden="true">→</span>
+        </span>
+      </div>
     </Link>
   );
 };

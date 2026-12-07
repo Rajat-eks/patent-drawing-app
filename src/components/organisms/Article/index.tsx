@@ -9,13 +9,9 @@ import {
 } from "../../../services/article/get-article.service";
 import Image from "next/image";
 
-interface IndexProps {
-  // define props here
-}
+const ARTICLES_PER_PAGE = 9;
 
-const ARTICLES_PER_PAGE = 10;
-
-const Article: React.FC<IndexProps> = () => {
+const Article: React.FC = () => {
   const [articles, setArticles] = useState<ArticleItem[]>([]);
   const [page, setPage] = useState<number>(1);
   const [totalPages, setTotalPages] = useState<number | undefined>(undefined);
@@ -99,10 +95,10 @@ const Article: React.FC<IndexProps> = () => {
         <div className="p-10 text-gray-600 text-lg">No articles found.</div>
       )}
       {!loading && !error && articles.length > 0 && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 p-10">
+        <section className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-7 px-6 md:px-10 py-10">
           {articles.map((article, index) => (
             <Card
-              key={article.articleId ?? article.articleSlug ?? index}
+              key={article._id ?? article.articleId ?? article.articleSlug ?? index}
               article={article}
             />
           ))}

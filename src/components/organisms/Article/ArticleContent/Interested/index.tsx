@@ -7,11 +7,7 @@ import {
 } from "../../../../../services/article/get-article.service";
 import Link from "next/link";
 
-interface IndexProps {
-  // define props here
-}
-
-const Interested: React.FC<IndexProps> = (props) => {
+const Interested: React.FC = () => {
   const [articles, setArticles] = useState<ArticleItem[]>([]);
 
   useEffect(() => {

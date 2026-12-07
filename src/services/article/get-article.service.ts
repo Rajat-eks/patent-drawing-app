@@ -1,13 +1,19 @@
 import axiosObject from "../config.service";
 
 export interface ArticleItem {
+  _id?: string;
   articleSlug: string;
   articleHeading: string;
-  heading: string;
-  articleId: number;
+  heading?: string;
+  articleId?: number;
   articleDate: string;
   filePath: string;
-  html: string;
+  html?: string;
+  description?: string;
+  metaDescription?: string;
+  shortDescription?: string;
+  summary?: string;
+  excerpt?: string;
 }
 
 export interface ParsedArticlesResponse {
@@ -43,56 +49,66 @@ const getFirstNumber = (...candidates: unknown[]): number | undefined => {
   return undefined;
 };
 
+const asRecord = (value: unknown): Record<string, unknown> | undefined => {
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return undefined;
+};
+
 /**
  * Normalizes paginated article API payloads across array or nested pagination shapes.
  */
 export const parseArticlesResponse = (
-  payload: any,
+  payload: unknown,
   fallbackPage: number = 1,
   fallbackLimit: number = 10
 ): ParsedArticlesResponse => {
+  const root = asRecord(payload);
+  const nestedData = asRecord(root?.data);
+
   const articles = getFirstArray(
-    payload?.data,
-    payload?.data?.articles,
-    payload?.data?.items,
-    payload?.data?.rows,
-    payload?.data?.results,
-    payload?.data?.data,
-    payload?.articles,
-    payload?.items,
+    root?.data,
+    nestedData?.articles,
+    nestedData?.items,
+    nestedData?.rows,
+    nestedData?.results,
+    nestedData?.data,
+    root?.articles,
+    root?.items,
     payload
   );
 
-  const nestedData =
-    payload?.data && !Array.isArray(payload.data) && typeof payload.data === "object"
-      ? payload.data
-      : undefined;
   const meta =
-    payload?.pagination ??
-    payload?.meta ??
-    nestedData?.pagination ??
-    nestedData?.meta ??
+    asRecord(root?.pagination) ??
+    asRecord(root?.meta) ??
+    asRecord(nestedData?.pagination) ??
+    asRecord(nestedData?.meta) ??
     nestedData ??
-    payload;
+    root;
 
-  const page = getFirstNumber(meta?.page, meta?.currentPage, payload?.page) ?? fallbackPage;
-  const limit = getFirstNumber(meta?.limit, meta?.perPage, payload?.limit) ?? fallbackLimit;
+  const page =
+    getFirstNumber(meta?.page, meta?.currentPage, root?.page) ?? fallbackPage;
+  const limit =
+    getFirstNumber(meta?.limit, meta?.perPage, root?.limit) ?? fallbackLimit;
   const total = getFirstNumber(
     meta?.total,
     meta?.totalCount,
     meta?.totalItems,
     meta?.count,
-    payload?.total,
-    payload?.totalCount
+    root?.total,
+    root?.totalCount
   );
   const explicitTotalPages = getFirstNumber(
     meta?.totalPages,
     meta?.pages,
-    payload?.totalPages
+    root?.totalPages
   );
   const totalPages =
     explicitTotalPages ??
-    (total !== undefined && limit > 0 ? Math.max(1, Math.ceil(total / limit)) : undefined);
+    (total !== undefined && limit > 0
+      ? Math.max(1, Math.ceil(total / limit))
+      : undefined);
 
   const hasNextPage =
     typeof meta?.hasNextPage === "boolean"
